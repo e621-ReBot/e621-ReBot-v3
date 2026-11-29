@@ -399,7 +399,7 @@ namespace e621_ReBot_v3.Modules
             MultipartFormDataContent EncodedContent = new MultipartFormDataContent(MPF_Boundary);
             foreach (KeyValuePair<string, string> DataPair in SendDictionary)
             {
-                if (DataPair.Key.Equals("upload[file]"))
+                if (DataPair.Key.Equals("upload[file]") || DataPair.Key.Equals("post_replacement[replacement_file]"))
                 {
                     if (bytes2Send == null) throw new ApplicationException("bytes2Send is null somehow!");
 
