@@ -421,7 +421,7 @@ namespace e621_ReBot_v3.Modules
             {
                 case "www.furaffinity.net":
                     {
-                        WorkFinishedWithoutError= await Module_FurAffinity.Grab(WebAddress, (string)NeededData);
+                        WorkFinishedWithoutError = await Module_FurAffinity.Grab(WebAddress, (string)NeededData);
                         break;
                     }
 

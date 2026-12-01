@@ -8,20 +8,21 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 
 namespace e621_ReBot_v3.CustomControls
 {
     public partial class Custom_SuggestBox : Popup
     {
-        private readonly List<KeyValuePair<string, string[]?>> TagCollection;
-        private readonly List<KeyValuePair<string, string>> PoolCollection;
+        private readonly record struct TagEntry(string BaseTag, string[]? Aliases);
+        private readonly record struct PoolEntry(string Id, string Title);
+        private readonly List<TagEntry> TagCollection = new List<TagEntry>();
+        private readonly List<PoolEntry> PoolCollection = new List<PoolEntry>();
 
         public Custom_SuggestBox()
         {
             InitializeComponent();
-            TagCollection = new List<KeyValuePair<string, string[]?>>();
-            PoolCollection = new List<KeyValuePair<string, string>>();
             LoadSuggestionBox();
             SuggestionTimer.Tick += SuggestionTimer_Tick;
             ClickInputDelay.Tick += ClickInputDelay_Tick;
@@ -199,11 +200,12 @@ namespace e621_ReBot_v3.CustomControls
 
         // - - - - - - - - - - - - - - - -
 
-        private readonly ushort MaxItemCount = 14;
+        private const ushort MaxItemCount = 14;
         internal void LoadSuggestionBox()
         {
             TagCollection.Clear();
             PoolCollection.Clear();
+            SuggestBox.Items.Clear();
 
             for (int i = 0; i < MaxItemCount; i++)
             {
@@ -219,27 +221,29 @@ namespace e621_ReBot_v3.CustomControls
                         List<string> ListOfTags = stringTemp.Split(',', StringSplitOptions.RemoveEmptyEntries).ToList();
                         string ActualTag = ListOfTags[0];
                         ListOfTags.RemoveAt(0);
-                        TagCollection.Add(new KeyValuePair<string, string[]?>(ActualTag, ListOfTags.ToArray()));
+                        TagCollection.Add(new TagEntry(ActualTag, ListOfTags.ToArray()));
                     }
                     else
                     {
-                        TagCollection.Add(new KeyValuePair<string, string[]?>(stringTemp, null));
+                        TagCollection.Add(new TagEntry(stringTemp, null));
                     }
                 }
             }
             if (File.Exists("pools.txt"))
             {
-                List<string> ListOfPools = new List<string>(File.ReadAllText("pools.txt").Split('✄', StringSplitOptions.RemoveEmptyEntries));
+                string[] ListOfPools = File.ReadAllText("pools.txt").Split('✄', StringSplitOptions.RemoveEmptyEntries);
                 foreach (string PoolData in ListOfPools)
                 {
                     string[] DataSplitter = PoolData.Split(',', StringSplitOptions.RemoveEmptyEntries);
                     if (DataSplitter.Length != 2) continue; //An issue here maybe?
-                    PoolCollection.Add(new KeyValuePair<string, string>(DataSplitter[0], DataSplitter[1]));
+                    PoolCollection.Add(new PoolEntry(DataSplitter[0], DataSplitter[1]));
                 }
             }
+
+            BuildTagSearchIndex();
         }
 
-        internal readonly DispatcherTimer? SuggestionTimer = new DispatcherTimer() { Interval = TimeSpan.FromMilliseconds(100) };
+        internal readonly DispatcherTimer SuggestionTimer = new DispatcherTimer() { Interval = TimeSpan.FromMilliseconds(100) };
         private void SuggestionTimer_Tick(object? sender, EventArgs e)
         {
             SuggestionTimer.Stop();
@@ -248,6 +252,8 @@ namespace e621_ReBot_v3.CustomControls
 
         internal void Check4Suggestions()
         {
+            if (_TextBoxRef == null) return;
+
             string TextBoxText = _TextBoxRef.Text;
             int CursorLocation = _TextBoxRef.SelectionStart;
 
@@ -284,8 +290,10 @@ namespace e621_ReBot_v3.CustomControls
             BuildSuggestionList(Word4Suggest);
         }
 
+        private readonly Brush AltModeBrush = new SolidColorBrush(Colors.Lavender);
         internal bool PoolMode = false;
-        private readonly List<string[]> SuggestionResultList = new List<string[]>();
+        private readonly record struct SuggestionEntry(string BaseTag, string AltValue, int Distance = 0);
+        private readonly List<SuggestionEntry> SuggestionResultList = new List<SuggestionEntry>();
         [GeneratedRegex(@"pool:(\d+)")]
         private static partial Regex PoolRegex();
         internal void BuildSuggestionList(string Word4Suggest)
@@ -296,105 +304,253 @@ namespace e621_ReBot_v3.CustomControls
             if (PoolMode)
             {
                 Match RegexMatcher = PoolRegex().Match(Word4Suggest);
-                foreach (KeyValuePair<string, string> KeyValuePairTemp in PoolCollection)
+                foreach (PoolEntry PoolData in PoolCollection)
                 {
                     if (RegexMatcher.Success)
                     {
-                        if (KeyValuePairTemp.Key.Contains(RegexMatcher.Groups[1].Value, StringComparison.OrdinalIgnoreCase))
+                        if (PoolData.Id.Contains(RegexMatcher.Groups[1].Value, StringComparison.OrdinalIgnoreCase))
                         {
-                            SuggestionResultList.Add(new string[] { $"#{KeyValuePairTemp.Key}", KeyValuePairTemp.Value });
+                            SuggestionResultList.Add(new SuggestionEntry(PoolData.Id, PoolData.Title));
                         }
                     }
                     else
                     {
-                        if (KeyValuePairTemp.Value.Contains(Word4Suggest, StringComparison.OrdinalIgnoreCase))
+                        if (PoolData.Title.Contains(Word4Suggest, StringComparison.OrdinalIgnoreCase))
                         {
-                            SuggestionResultList.Add(new string[] { $"#{KeyValuePairTemp.Key}", KeyValuePairTemp.Value });
+                            SuggestionResultList.Add(new SuggestionEntry(PoolData.Id, PoolData.Title));
                         }
                     }
                 }
             }
             else
             {
-                foreach (KeyValuePair<string, string[]?> KeyValuePairTemp in TagCollection)
+                foreach (TagEntry TagData in TagCollection)
                 {
-                    string KeyString = KeyValuePairTemp.Key;
-                    string[]? ValueArray = KeyValuePairTemp.Value;
-
-                    if (KeyString.StartsWith(Word4Suggest, StringComparison.OrdinalIgnoreCase))
+                    //Add Base Tags
+                    if (TagData.BaseTag.StartsWith(Word4Suggest, StringComparison.OrdinalIgnoreCase))
                     {
-                        SuggestionResultList.Add(new string[] { KeyString, string.Empty });
+                        SuggestionResultList.Add(new SuggestionEntry(TagData.BaseTag, string.Empty));
                         continue;
                     }
 
-                    if (ValueArray != null)
+                    if (TagData.Aliases == null) continue;
+
+                    //Add Aliases
+                    foreach (string AlternateValue in TagData.Aliases)
                     {
-                        foreach (string AlternateValue in ValueArray)
+                        if (AlternateValue.StartsWith(Word4Suggest, StringComparison.OrdinalIgnoreCase))
                         {
-                            if (AlternateValue.StartsWith(Word4Suggest, StringComparison.OrdinalIgnoreCase))
-                            {
-                                SuggestionResultList.Add(new string[] { KeyString, AlternateValue });
-                            }
+                            SuggestionResultList.Add(new SuggestionEntry(TagData.BaseTag, AlternateValue));
                         }
                     }
                 }
             }
 
-            if (SuggestionResultList.Any())
+            if (SuggestionResultList.Count == 0) //Alternate fuzzy search mode for similar rather than exact tags
             {
-                if (DuplicatesDisabled)
+                if (PoolMode)
                 {
-                    List<string> TextBoxRefList = new List<string>(_TextBoxRef.Text.Split(' ', StringSplitOptions.RemoveEmptyEntries)); //Use list, need the duplicates
-                    TextBoxRefList.Remove(Word4Suggest); //remove current word
-                    SuggestionResultList.RemoveAll(e => TextBoxRefList.Contains(e[0]));
-                    if (SuggestionResultList.Count == 0)
-                    {
-                        IsOpen = false;
-                        return;
-                    }
+                    IsOpen = false;
+                    return;
                 }
 
-                for (int i = 0; i < SuggestionResultList.Count; i++)
+                SearchSimilarTags(Word4Suggest);
+
+                if (SuggestionResultList.Count == 0)
                 {
-                    string KeyMatch = PoolMode ? $"pool:{SuggestionResultList[i][0].Substring(1)}" : SuggestionResultList[i][0];
-                    string ValueMatch = SuggestionResultList[i][1] ?? string.Empty;
-
-                    if (KeyMatch.Equals(Word4Suggest) || ValueMatch.Equals(Word4Suggest))
-                    {
-                        ResultSelectIndex = i;
-                        break;
-                    }
+                    IsOpen = false;
+                    return;
                 }
-                ScrollSelectIndexTracker = Math.Max(0, ResultSelectIndex);
 
-                SuggestScrollBar.Visibility = SuggestionResultList.Count > MaxItemCount ? Visibility.Visible : Visibility.Collapsed;
-                SuggestScrollBar.Maximum = SuggestionResultList.Count - 1;
-                SuggestScrollBar.Value = ScrollSelectIndexTracker;
-
-                int MaxVisibleControls = Math.Min(MaxItemCount, SuggestionResultList.Count) - 1;
-                for (int i = 0; i < SuggestBox.Items.Count; i++)
-                {
-                    if (i <= MaxVisibleControls)
-                    {
-                        ((ListBoxItem)SuggestBox.Items[i]).Visibility = Visibility.Visible;
-                    }
-                    else
-                    {
-                        ((ListBoxItem)SuggestBox.Items[i]).Visibility = Visibility.Collapsed;
-                        ((ListBoxItem)SuggestBox.Items[i]).Content = null;
-                    }
-                }
-                VisibleItemCount = MaxVisibleControls + 1;
-                ScrollIndexEnd = Math.Max(MaxVisibleControls, Math.Min(ScrollSelectIndexTracker + MaxVisibleControls, SuggestionResultList.Count - 1));
-                ScrollIndexStart = Math.Max(0, Math.Min(ScrollSelectIndexTracker, ScrollIndexEnd - MaxVisibleControls));
-                UpdateSuggestionDisplay();
-                IsOpen = true;
+                SuggestBox.Background = AltModeBrush;
             }
             else
             {
-                IsOpen = false;
+                SuggestBox.Background = SystemColors.WindowBrush;
+            }
+
+            if (DuplicatesDisabled)
+            {
+                List<string> TextBoxRefList = new List<string>(_TextBoxRef.Text.Split(' ', StringSplitOptions.RemoveEmptyEntries)); //Use list, need the duplicates
+                TextBoxRefList.Remove(Word4Suggest); //remove current word
+                SuggestionResultList.RemoveAll(e => TextBoxRefList.Contains(e.BaseTag));
+
+                if (SuggestionResultList.Count == 0)
+                {
+                    IsOpen = false;
+                    return;
+                }
+            }
+
+            for (int i = 0; i < SuggestionResultList.Count; i++)
+            {
+                string KeyMatch = PoolMode ? $"pool:{SuggestionResultList[i].BaseTag.Substring(1)}" : SuggestionResultList[i].BaseTag;
+                string ValueMatch = SuggestionResultList[i].AltValue;
+
+                if (KeyMatch.Equals(Word4Suggest) || ValueMatch.Equals(Word4Suggest))
+                {
+                    ResultSelectIndex = i;
+                    break;
+                }
+            }
+
+
+            ScrollSelectIndexTracker = Math.Max(0, ResultSelectIndex);
+            SuggestScrollBar.Visibility = SuggestionResultList.Count > MaxItemCount ? Visibility.Visible : Visibility.Collapsed;
+            SuggestScrollBar.Maximum = SuggestionResultList.Count - 1;
+            SuggestScrollBar.Value = ScrollSelectIndexTracker;
+
+            int MaxVisibleControls = Math.Min(MaxItemCount, SuggestionResultList.Count) - 1;
+            for (int i = 0; i < SuggestBox.Items.Count; i++)
+            {
+                if (i <= MaxVisibleControls)
+                {
+                    ((ListBoxItem)SuggestBox.Items[i]).Visibility = Visibility.Visible;
+                }
+                else
+                {
+                    ((ListBoxItem)SuggestBox.Items[i]).Visibility = Visibility.Collapsed;
+                    ((ListBoxItem)SuggestBox.Items[i]).Content = null;
+                }
+            }
+            VisibleItemCount = MaxVisibleControls + 1;
+            ScrollIndexEnd = Math.Max(MaxVisibleControls, Math.Min(ScrollSelectIndexTracker + MaxVisibleControls, SuggestionResultList.Count - 1));
+            ScrollIndexStart = Math.Max(0, Math.Min(ScrollSelectIndexTracker, ScrollIndexEnd - MaxVisibleControls));
+            UpdateSuggestionDisplay();
+            IsOpen = true;
+        }
+
+        private const int MaxEditDistance = 2;
+        private void SearchSimilarTags(string search)
+        {
+            HashSet<TagEntry> matchedBaseTags = new();
+
+            // Check base tags first
+            for (int length = Math.Max(0, search.Length - MaxEditDistance); length <= search.Length + MaxEditDistance; length++)
+            {
+                if (!TagSearchIndex.TryGetValue(length, out var entries))
+                    continue;
+
+                foreach (var entry in entries)
+                {
+                    if (entry.IsAlias || matchedBaseTags.Contains(entry.Tag))
+                        continue;
+
+                    if (IsSimilar(search, entry.Value))
+                    {
+                        SuggestionResultList.Add(new SuggestionEntry(entry.Tag.BaseTag, string.Empty));
+                        matchedBaseTags.Add(entry.Tag);
+                    }
+                }
+            }
+
+            // Check aliases only for unmatched base tags
+            for (int length = Math.Max(0, search.Length - MaxEditDistance); length <= search.Length + MaxEditDistance; length++)
+            {
+                if (!TagSearchIndex.TryGetValue(length, out var entries))
+                    continue;
+
+                foreach (var entry in entries)
+                {
+                    if (!entry.IsAlias || matchedBaseTags.Contains(entry.Tag))
+                        continue;
+
+                    if (IsSimilar(search, entry.Value))
+                    {
+                        SuggestionResultList.Add(new SuggestionEntry(entry.Tag.BaseTag, entry.Value));
+                    }
+                }
+            }
+
+            //Sort by most similar
+            List<SuggestionEntry> sorted = SuggestionResultList.Select(x => new
+            {
+                Entry = x,
+                Distance = LevenshteinDistance(
+                        search,
+                        string.IsNullOrEmpty(x.AltValue) ? x.BaseTag : x.AltValue)
+            }).OrderBy(x => x.Distance).Select(x => x.Entry).ToList();
+
+            SuggestionResultList.Clear();
+            SuggestionResultList.AddRange(sorted);
+        }
+        private static int LevenshteinDistance(string source, string target)
+        {
+            int n = source.Length;
+            int m = target.Length;
+
+            if (Math.Abs(n - m) > MaxEditDistance)
+                return MaxEditDistance + 1;
+
+            int[] previous = new int[m + 1];
+            int[] current = new int[m + 1];
+
+            for (int j = 0; j <= m; j++)
+                previous[j] = j;
+
+            for (int i = 1; i <= n; i++)
+            {
+                Array.Fill(current, MaxEditDistance + 1);
+
+                if (i <= MaxEditDistance)
+                    current[0] = i;
+
+                int start = Math.Max(1, i - MaxEditDistance);
+                int end = Math.Min(m, i + MaxEditDistance);
+                int rowMinimum = MaxEditDistance + 1;
+
+                for (int j = start; j <= end; j++)
+                {
+                    int cost = char.ToUpperInvariant(source[i - 1]) == char.ToUpperInvariant(target[j - 1]) ? 0 : 1;
+
+                    current[j] = Math.Min(Math.Min(previous[j] + 1, current[j - 1] + 1), previous[j - 1] + cost);
+
+                    rowMinimum = Math.Min(rowMinimum, current[j]);
+                }
+
+                if (rowMinimum > MaxEditDistance)
+                    return MaxEditDistance + 1;
+
+                (previous, current) = (current, previous);
+            }
+
+            return previous[m];
+        }
+
+        private static bool IsSimilar(string search, string candidate)
+        {
+            return LevenshteinDistance(search, candidate) <= MaxEditDistance;
+        }
+
+        private readonly Dictionary<int, List<(TagEntry Tag, string Value, bool IsAlias)>> TagSearchIndex = new();
+        private void BuildTagSearchIndex()
+        {
+            TagSearchIndex.Clear();
+
+            void AddEntry(TagEntry tag, string value, bool isAlias)
+            {
+                if (!TagSearchIndex.TryGetValue(value.Length, out var entries))
+                {
+                    entries = new List<(TagEntry, string, bool)>();
+                    TagSearchIndex.Add(value.Length, entries);
+                }
+
+                entries.Add((tag, value, isAlias));
+            }
+
+            foreach (TagEntry tag in TagCollection)
+            {
+                AddEntry(tag, tag.BaseTag, false);
+
+                if (tag.Aliases == null)
+                    continue;
+
+                foreach (string alias in tag.Aliases)
+                    AddEntry(tag, alias, true);
             }
         }
+
+
 
         private int ScrollIndexStart = 0;
         private int ScrollIndexEnd = 0;
@@ -406,8 +562,8 @@ namespace e621_ReBot_v3.CustomControls
             for (int i = ScrollIndexStart; i < ScrollIndexStart + VisibleItemCount; i++)
             {
                 ListBoxItemTemp = (ListBoxItem)SuggestBox.Items[i - ScrollIndexStart];
-                ListBoxItemTemp.Content = SuggestionResultList[i][0];
-                ListBoxItemTemp.Tag = SuggestionResultList[i][1];
+                ListBoxItemTemp.Content = SuggestionResultList[i].BaseTag;
+                ListBoxItemTemp.Tag = SuggestionResultList[i].AltValue;
             }
             if (VisibleItemCount == 1)
             {
@@ -423,20 +579,15 @@ namespace e621_ReBot_v3.CustomControls
 
         internal void SelectListItem(int IndexChange)
         {
-            ScrollSelectIndexTracker = SetValue(ScrollSelectIndexTracker + IndexChange, 0, SuggestionResultList.Count - 1);
+            ScrollSelectIndexTracker = Math.Clamp(ScrollSelectIndexTracker + IndexChange, 0, SuggestionResultList.Count - 1);
             if (ScrollSelectIndexTracker > ScrollIndexEnd || ScrollSelectIndexTracker < ScrollIndexStart)
             {
-                ScrollIndexStart = SetValue(ScrollIndexStart + IndexChange, 0, SuggestionResultList.Count - VisibleItemCount);
-                ScrollIndexEnd = SetValue(ScrollIndexEnd + IndexChange, VisibleItemCount - 1, SuggestionResultList.Count - 1);
+                ScrollIndexStart = Math.Clamp(ScrollIndexStart + IndexChange, 0, SuggestionResultList.Count - VisibleItemCount);
+                ScrollIndexEnd = Math.Clamp(ScrollIndexEnd + IndexChange, VisibleItemCount - 1, SuggestionResultList.Count - 1);
             }
             SuggestScrollBar.Value = ScrollSelectIndexTracker;
             //Debug.WriteLine($"V: {SIndexTracker}, S:{SIndexStart}, E:{SIndexEnd}");
             UpdateSuggestionDisplay();
-        }
-
-        private static int SetValue(int value, int minValue, int maxValue)
-        {
-            return Math.Max(minValue, Math.Min(value, maxValue));
         }
 
         private int WordStartIndex = 0;
@@ -460,7 +611,7 @@ namespace e621_ReBot_v3.CustomControls
             ClickInputDelay.Start();
         }
 
-        internal readonly DispatcherTimer? ClickInputDelay = new DispatcherTimer() { Interval = TimeSpan.FromMilliseconds(50) };
+        internal readonly DispatcherTimer ClickInputDelay = new DispatcherTimer() { Interval = TimeSpan.FromMilliseconds(50) };
         private void ClickInputDelay_Tick(object? sender, EventArgs e)
         {
             ClickInputDelay.Stop();
