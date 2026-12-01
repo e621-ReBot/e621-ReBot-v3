@@ -102,7 +102,7 @@ namespace e621_ReBot_v3.Modules.Grabber
         private static partial Regex FA_Regex1();
         [GeneratedRegex(@"(?<=/)\d+(?=/\d+.)")]
         private static partial Regex FA_Regex2();
-        internal static async Task Grab(string WebAddress, string? HTMLSource)
+        internal static async Task<bool> Grab(string WebAddress, string? HTMLSource)
         {
             if (string.IsNullOrEmpty(HTMLSource))
             {
@@ -110,7 +110,7 @@ namespace e621_ReBot_v3.Modules.Grabber
                 if (!DownloadResultTemp.IsSuccessStatusCode)
                 {
                     Module_Grabber.Report_Info($"Error encountered in Module_FurAffinitty.Grab [@{WebAddress}]");
-                    return;
+                    return false;
                 }
                 HTMLSource = DownloadResultTemp.TextData;
             }
@@ -122,14 +122,14 @@ namespace e621_ReBot_v3.Modules.Grabber
             if (PostNode == null) //body sometimes missing, not sure why
             {
                 Module_Grabber.Report_Info($"Grabbing skipped - body not found in HTML document [@{WebAddress}]");
-                return;
+                return false;
             }
 
             HtmlNode LoginTest = PostNode.SelectSingleNode(".//div[@id='standardpage']/section[@class='aligncenter notice-message']");
             if (LoginTest != null)
             {
                 Module_Grabber.Report_Info($"Grabbing skipped - Media is behind login [@{WebAddress}]");
-                return;
+                return false;
             }
 
             // - - - - - - - - - - - - - - - -
@@ -158,13 +158,8 @@ namespace e621_ReBot_v3.Modules.Grabber
 
             if (!Module_Grabber.CheckShouldGrabConditions(Post_MediaURL))
             {
-                //lock should already be in background thread as the task is done in background
-                lock (Module_Grabber._GrabQueue_WorkingOn)
-                {
-                    Module_Grabber._GrabQueue_WorkingOn.Remove(Post_URL);
-                }
                 Module_Grabber.Report_Info($"Grabbing skipped - Media already grabbed or ignored [@{Post_URL}]");
-                return;
+                return false;
             }
 
             string ThumbnailURLTemp = string.Format("https://t.furaffinity.net/{0}@200-{1}.jpg", FA_Regex1().Match(Post_URL), FA_Regex2().Match(Post_MediaURL));
@@ -193,6 +188,7 @@ namespace e621_ReBot_v3.Modules.Grabber
                 Module_Grabber._GrabQueue_WorkingOn[Post_URL] = MediaItemTemp;
             }
             Module_Grabber.Report_Info($"Finished grabbing: {Post_URL}");
+            return true;
         }
 
         internal static string MultiPageCheck()

@@ -95,7 +95,7 @@ namespace e621_ReBot_v3.Modules.Grabber
             }
         }
 
-        internal static async Task Grab(string WebAddress, string HTMLSource)
+        internal static async Task<bool> Grab(string WebAddress, string HTMLSource)
         {
             if (string.IsNullOrEmpty(HTMLSource))
             {
@@ -103,7 +103,7 @@ namespace e621_ReBot_v3.Modules.Grabber
                 if (!DownloadResultTemp.IsSuccessStatusCode)
                 {
                     Module_Grabber.Report_Info($"Error encountered in Module_Weasyl.Grab [@{WebAddress}]");
-                    return;
+                    return false;
                 }
                 HTMLSource = DownloadResultTemp.TextData;
             }
@@ -116,7 +116,7 @@ namespace e621_ReBot_v3.Modules.Grabber
             if (LoginTest != null)
             {
                 Module_Grabber.Report_Info($"Grabbing skipped - Media is behind login [@{WebAddress}]");
-                return;
+                return false;
             }
 
             // - - - - - - - - - - - - - - - -
@@ -148,13 +148,8 @@ namespace e621_ReBot_v3.Modules.Grabber
 
             if (!Module_Grabber.CheckShouldGrabConditions(Post_MediaURL))
             {
-                //lock should already be in background thread as the task is done in background
-                lock (Module_Grabber._GrabQueue_WorkingOn)
-                {
-                    Module_Grabber._GrabQueue_WorkingOn.Remove(Post_URL);
-                }
                 Module_Grabber.Report_Info($"Grabbing skipped - Media already grabbed or ignored [@{Post_URL}]");
-                return;
+                return false;
             }
 
             MediaItem MediaItemTemp = new MediaItem
@@ -179,6 +174,7 @@ namespace e621_ReBot_v3.Modules.Grabber
                 Module_Grabber._GrabQueue_WorkingOn[Post_URL] = MediaItemTemp;
             }
             Module_Grabber.Report_Info($"Finished grabbing: {Post_URL}");
+            return true;
         }
     }
 }

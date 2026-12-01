@@ -130,7 +130,7 @@ namespace e621_ReBot_v3.Modules.Grabber
         //https://inkbunny.net/api_userrating.php?output_mode=json&sid={sid}&tag[2]=yes&tag[3]=yes&tag[4]=yes&tag[5]=yes //To enable other ratings, besides general. HOWEVER, submissions could still be blocked to GUESTS.
         //https://inkbunny.net/api_search.php?sid=sid={sid}&username={username}&submissions_per_page=100
         //https://inkbunny.net/api_submissions.php?sid={sid}&submission_ids={id}
-        internal static async Task Grab(string WebAddress, string HTMLSource)
+        internal static async Task<bool> Grab(string WebAddress, string HTMLSource)
         {
             if (string.IsNullOrEmpty(HTMLSource))
             {
@@ -138,7 +138,7 @@ namespace e621_ReBot_v3.Modules.Grabber
                 if (!DownloadResultTemp.IsSuccessStatusCode)
                 {
                     Module_Grabber.Report_Info($"Error encountered in Module_Inkbunny.Grab [@{WebAddress}]");
-                    return;
+                    return false;
                 }
                 HTMLSource = DownloadResultTemp.TextData;
             }
@@ -151,7 +151,7 @@ namespace e621_ReBot_v3.Modules.Grabber
             if (LoginTest != null)
             {
                 Module_Grabber.Report_Info($"Grabbing skipped - Media is behind login [@{WebAddress}]");
-                return;
+                return false;
             }
 
             // - - - - - - - - - - - - - - - -
@@ -220,18 +220,12 @@ namespace e621_ReBot_v3.Modules.Grabber
                     if (Post_MediaURL.Contains("overlays/video")) //if video
                     {
                         DownloadResult DownloadResultTemp = await ReBot_HttpClient.DownloadStringAsync($"{Post_URL}-p{MediaCounter}");
-                        if (!DownloadResultTemp.IsSuccessStatusCode)
+                        if (!DownloadResultTemp.IsSuccessStatusCode || string.IsNullOrEmpty(DownloadResultTemp.TextData))
                         {
                             Module_Grabber.Report_Info($"Error encountered in Module_Inkbunny.Grab [@{WebAddress}]");
-                            return;
+                            return false;
                         }
                         HTMLSource = DownloadResultTemp.TextData;
-
-                        if (string.IsNullOrEmpty(HTMLSource))
-                        {
-                            Module_Grabber.Report_Info($"Error encountered in Module_Inkbunny.Grab [@{WebAddress}]");
-                            return;
-                        }
 
                         HtmlDocument HtmlDocumentTemp2 = new HtmlDocument();
                         HtmlDocumentTemp2.LoadHtml(HTMLSource);
@@ -278,13 +272,8 @@ namespace e621_ReBot_v3.Modules.Grabber
 
             if (MediaItemList.Count == 0)
             {
-                //lock should already be in background thread as the task is done in background
-                lock (Module_Grabber._GrabQueue_WorkingOn)
-                {
-                    Module_Grabber._GrabQueue_WorkingOn.Remove(Post_URL);
-                }
                 Module_Grabber.Report_Info($"Grabbing skipped - {(SkipCounter > 1 ? "All m" : "M")}edia already grabbed [@{Post_URL}]");
-                return;
+                return false;
             }
 
             //lock should already be in background thread as the task is done in background
@@ -298,6 +287,7 @@ namespace e621_ReBot_v3.Modules.Grabber
                 PrintText += $", {SkipCounter} media container{(SkipCounter > 1 ? "s have" : " has")} been skipped";
             }
             Module_Grabber.Report_Info(PrintText);
+            return true;
         }
 
         private static MediaItem CreateMediaItem(string Post_URL, string Post_MediaURL, string Post_ThumbnailURL, DateTime Post_DateTime, string ArtistName, string Post_Title, string? Post_Text)

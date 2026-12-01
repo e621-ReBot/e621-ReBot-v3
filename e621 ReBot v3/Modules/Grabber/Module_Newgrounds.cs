@@ -104,7 +104,7 @@ namespace e621_ReBot_v3.Modules.Grabber
             }
         }
 
-        internal static async Task Grab(string WebAddress, string HTMLSource)
+        internal static async Task<bool> Grab(string WebAddress, string HTMLSource)
         {
             if (string.IsNullOrEmpty(HTMLSource))
             {
@@ -112,7 +112,7 @@ namespace e621_ReBot_v3.Modules.Grabber
                 if (!DownloadResultTemp.IsSuccessStatusCode)
                 {
                     Module_Grabber.Report_Info($"Error encountered in Module_Newgrounds.Grab [@{WebAddress}]");
-                    return;
+                    return false;
                 }
                 HTMLSource = DownloadResultTemp.TextData;
             }
@@ -125,7 +125,7 @@ namespace e621_ReBot_v3.Modules.Grabber
             if (LoginTest != null)
             {
                 Module_Grabber.Report_Info($"Grabbing skipped - Media is behind login [@{WebAddress}]");
-                return;
+                return false;
             }
 
             // - - - - - - - - - - - - - - - -
@@ -167,7 +167,7 @@ namespace e621_ReBot_v3.Modules.Grabber
                     if (ImageData.Count == 0)
                     {
                         Module_Grabber.Report_Info($"Error encountered in Module_Newgrounds.Grab GalleryNav [@{WebAddress}]");
-                        return;
+                        return false;
                     }
 
                     ProgressBar ProgressBarTemp = Window_Main._RefHolder.Dispatcher.Invoke(() => Module_Grabber.GetProgressBar(ImageData.Count));
@@ -246,13 +246,13 @@ namespace e621_ReBot_v3.Modules.Grabber
                 if (!DownloadResultTemp.IsSuccessStatusCode)
                 {
                     Module_Grabber.Report_Info($"Error encountered in Module_Newgrounds.Grab [@{WebAddress}]");
-                    return;
+                    return false;
                 }
                 string VideoJSONString = DownloadResultTemp.TextData;
                 if (string.IsNullOrEmpty(VideoJSONString))
                 {
                     Module_Grabber.Report_Info($"Grabbing skipped - No media container found [@{Post_URL}]");
-                    return;
+                    return false;
                 }
                 JObject VideoJSON = JObject.Parse(VideoJSONString);
 
@@ -265,13 +265,8 @@ namespace e621_ReBot_v3.Modules.Grabber
                 }
                 else
                 {
-                    //lock should already be in background thread as the task is done in background
-                    lock (Module_Grabber._GrabQueue_WorkingOn)
-                    {
-                        Module_Grabber._GrabQueue_WorkingOn.Remove(Post_URL);
-                    }
                     Module_Grabber.Report_Info($"Grabbing skipped - Media already grabbed or ignored [@{Post_URL}]");
-                    return;
+                    return false;
                 }
             }
 
@@ -279,13 +274,8 @@ namespace e621_ReBot_v3.Modules.Grabber
 
             if (MediaItemList.Count == 0)
             {
-                //lock should already be in background thread as the task is done in background
-                lock (Module_Grabber._GrabQueue_WorkingOn)
-                {
-                    Module_Grabber._GrabQueue_WorkingOn.Remove(Post_URL);
-                }
                 Module_Grabber.Report_Info($"Grabbing skipped - {(SkipCounter > 1 ? "All m" : "M")}edia already grabbed or ignored [@{Post_URL}]");
-                return;
+                return false;
             }
 
             //lock should already be in background thread as the task is done in background
@@ -299,6 +289,7 @@ namespace e621_ReBot_v3.Modules.Grabber
                 PrintText += $", {SkipCounter} media container{(SkipCounter > 1 ? "s have" : " has")} been skipped";
             }
             Module_Grabber.Report_Info(PrintText);
+            return true;
         }
 
         private static MediaItem CreateMediaItem(string Post_URL, string Post_MediaURL, string Post_ThumbnailURL, DateTime Post_DateTime, string ArtistName, string Post_Title, string? Post_Text)

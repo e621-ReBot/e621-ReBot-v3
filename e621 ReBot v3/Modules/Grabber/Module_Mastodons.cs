@@ -87,7 +87,7 @@ namespace e621_ReBot_v3.Modules.Grabber
             }
         }
 
-        internal static async Task Grab(string WebAddress, string JSONSource)
+        internal static async Task<bool> Grab(string WebAddress, string JSONSource)
         {
             //JSONSource = string.IsNullOrEmpty(JSONSource) ? await Module_Grabber.GetPageSource(WebAddress, CookieRef) : JSONSource; //Why source? I don't remember.
             if (string.IsNullOrEmpty(JSONSource))
@@ -96,7 +96,7 @@ namespace e621_ReBot_v3.Modules.Grabber
                 if (!DownloadResultTemp.IsSuccessStatusCode)
                 {
                     Module_Grabber.Report_Info($"Error encountered in Module_Mastodons.Grab [@{WebAddress}]");
-                    return;
+                    return false;
                 }
                 JSONSource = DownloadResultTemp.TextData;
             }
@@ -106,7 +106,7 @@ namespace e621_ReBot_v3.Modules.Grabber
             if (!MastodonsJSON["media_attachments"].Any())
             {
                 Module_Grabber.Report_Info($"Skipped grabbing - No Media found [@{WebAddress}]");
-                return;
+                return false;
             }
 
             string Post_URL = WebAddress;
@@ -163,7 +163,6 @@ namespace e621_ReBot_v3.Modules.Grabber
                         MediaItemTemp.Grid_MediaWidth = MWidth;
                         MediaItemTemp.Grid_MediaHeight = MHeight;
                     }
-
                 }
 
                 Module_Uploader.Media2BigCheck(MediaItemTemp);
@@ -175,13 +174,8 @@ namespace e621_ReBot_v3.Modules.Grabber
 
             if (MediaItemList.Count == 0)
             {
-                //lock should already be in background thread as the task is done in background
-                lock (Module_Grabber._GrabQueue_WorkingOn)
-                {
-                    Module_Grabber._GrabQueue_WorkingOn.Remove(Post_URL);
-                }
                 Module_Grabber.Report_Info($"Grabbing skipped - {(SkipCounter > 1 ? "All m" : "M")}edia already grabbed [@{Post_URL}]");
-                return;
+                return false;
             }
 
             //lock should already be in background thread as the task is done in background
@@ -195,6 +189,7 @@ namespace e621_ReBot_v3.Modules.Grabber
                 PrintText += $", {SkipCounter} media container{(SkipCounter > 1 ? "s have" : " has")} been skipped";
             }
             Module_Grabber.Report_Info(PrintText);
+            return true;
         }
     }
 }

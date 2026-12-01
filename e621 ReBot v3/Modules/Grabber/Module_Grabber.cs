@@ -415,95 +415,103 @@ namespace e621_ReBot_v3.Modules
             }
             Report_Status();
 
+            bool WorkFinishedWithoutError = false;
             Uri TempURI = new Uri(WebAddress);
             switch (TempURI.Host)
             {
                 case "www.furaffinity.net":
                     {
-                        await Module_FurAffinity.Grab(WebAddress, (string)NeededData);
+                        WorkFinishedWithoutError= await Module_FurAffinity.Grab(WebAddress, (string)NeededData);
                         break;
                     }
 
                 case "inkbunny.net":
                     {
-                        await Module_Inkbunny.Grab(WebAddress, (string)NeededData);
+                        WorkFinishedWithoutError = await Module_Inkbunny.Grab(WebAddress, (string)NeededData);
                         break;
                     }
 
                 case "www.pixiv.net":
                     {
-                        await Module_Pixiv.Grab(WebAddress);
+                        WorkFinishedWithoutError = await Module_Pixiv.Grab(WebAddress);
                         break;
                     }
 
                 case "www.hiccears.com":
                     {
-                        await Module_HicceArs.Grab(WebAddress, (string)NeededData);
+                        WorkFinishedWithoutError = await Module_HicceArs.Grab(WebAddress, (string)NeededData);
                         break;
                     }
 
                 case "x.com":
                     {
-                        await Module_Twitter_G.Grab(WebAddress, (string)NeededData);
+                        WorkFinishedWithoutError = await Module_Twitter_G.Grab(WebAddress, (string)NeededData);
                         break;
                     }
 
                 case string Newgrounds when Newgrounds.Contains(".newgrounds.com"):
                     {
-                        await Module_Newgrounds.Grab(WebAddress, (string)NeededData);
+                        WorkFinishedWithoutError = await Module_Newgrounds.Grab(WebAddress, (string)NeededData);
                         break;
                     }
 
                 case string SoFurry when SoFurry.Contains(".sofurry.com"):
                     {
-                        await Module_SoFurry.Grab(WebAddress);
+                        WorkFinishedWithoutError = await Module_SoFurry.Grab(WebAddress);
                         break;
                     }
 
                 case "www.weasyl.com":
                     {
-                        await Module_Weasyl.Grab(WebAddress, (string)NeededData);
+                        WorkFinishedWithoutError = await Module_Weasyl.Grab(WebAddress, (string)NeededData);
                         break;
                     }
 
                 case "mastodon.social":
                     {
-                        await Module_Mastodons.Grab(WebAddress, (string)NeededData);
+                        WorkFinishedWithoutError = await Module_Mastodons.Grab(WebAddress, (string)NeededData);
                         break;
                     }
 
                 case "baraag.net":
                     {
-                        await Module_Mastodons.Grab(WebAddress, (string)NeededData);
+                        WorkFinishedWithoutError = await Module_Mastodons.Grab(WebAddress, (string)NeededData);
                         break;
                     }
 
                 case "pawoo.net":
                     {
-                        await Module_Mastodons.Grab(WebAddress, (string)NeededData);
+                        WorkFinishedWithoutError = await Module_Mastodons.Grab(WebAddress, (string)NeededData);
                         break;
                     }
 
                 case "www.hentai-foundry.com":
                     {
-                        await Module_HentaiFoundry.Grab(WebAddress, (string)NeededData);
+                        WorkFinishedWithoutError = await Module_HentaiFoundry.Grab(WebAddress, (string)NeededData);
                         break;
                     }
 
                 case "www.plurk.com":
                     {
-                        await Module_Plurk.Grab(WebAddress, (string)NeededData);
+                        WorkFinishedWithoutError = await Module_Plurk.Grab(WebAddress, (string)NeededData);
                         break;
                     }
 
                 case "bsky.app":
                     {
-                        await Module_Bluesky.Grab(WebAddress, (string)NeededData);
+                        WorkFinishedWithoutError = await Module_Bluesky.Grab(WebAddress, (string)NeededData);
                         break;
                     }
             }
 
             //lock should already be in background thread as the task is done in background
+            if (!WorkFinishedWithoutError)
+            {
+                lock (_GrabQueue_WorkingOn)
+                {
+                    _GrabQueue_WorkingOn.Remove(WebAddress);
+                }
+            }
             lock (_GrabQueue_URLs)
             {
                 _GrabQueue_URLs.Remove(WebAddress);

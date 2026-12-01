@@ -313,6 +313,8 @@ namespace e621_ReBot_v3
                                 //{
                                 //    MessageBox.Show("Image can't be removed while it is queued for upload.", "e621 ReBot", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                                 //}
+                                _SelectedGridVE.GettingDestroyed = true;
+                                //_SelectedGridVE.IsSelected = false; //Want to keep the Selection border?
                                 _SelectedGridVE.AnimateScaleOut();
                                 _SelectedGridVE = null;
                                 break;

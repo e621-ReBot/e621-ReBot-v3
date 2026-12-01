@@ -188,7 +188,7 @@ namespace e621_ReBot_v3.Modules.Grabber
             }
         }
 
-        internal static async Task Grab(string WebAddress)
+        internal static async Task<bool> Grab(string WebAddress)
         {
             string Post_ID = Pixiv_Regex().Match(WebAddress).Value;
 
@@ -196,7 +196,7 @@ namespace e621_ReBot_v3.Modules.Grabber
             if (!DownloadResultTemp.IsSuccessStatusCode)
             {
                 Module_Grabber.Report_Info($"Error encountered in Module_Pixiv.Grab [@{WebAddress}]");
-                return;
+                return false;
             }
 
             string JSONSource = DownloadResultTemp.TextData;
@@ -205,14 +205,8 @@ namespace e621_ReBot_v3.Modules.Grabber
             if ((bool)PixivJSON["error"])
             {
                 Module_Grabber.Report_Info($"Error=true in JSON encountered in Module_Pixiv.Grab [@{WebAddress}], message: {(string)PixivJSON["message"]}");
-
-                //lock should already be in background thread as the task is done in background
-                lock (Module_Grabber._GrabQueue_WorkingOn)
-                {
-                    Module_Grabber._GrabQueue_WorkingOn.Remove(WebAddress);
-                }
                 Window_Main._RefHolder.Dispatcher.Invoke(() => { Module_Grabber.TreeView_GetParentItem(WebAddress, WebAddress, SkipSearch: true); }); //re-add it
-                return;
+                return false;
             }
 
             // - - - - - - - - - - - - - - - -
@@ -242,7 +236,7 @@ namespace e621_ReBot_v3.Modules.Grabber
                 if (Post_MediaURL == null)
                 {
                     Module_Grabber.Report_Info($"Grabbing skipped - Media is behind login [@{WebAddress}]");
-                    return;
+                    return false;
                 }
 
                 if (Module_Grabber.CheckShouldGrabConditions(Post_MediaURL))
@@ -261,7 +255,7 @@ namespace e621_ReBot_v3.Modules.Grabber
                 if (!DownloadResultTemp.IsSuccessStatusCode)
                 {
                     Module_Grabber.Report_Info($"Error encountered in Module_Pixiv.Grab [@{WebAddress}]");
-                    return;
+                    return false;
                 }
 
                 JSONSource = DownloadResultTemp.TextData;
@@ -295,13 +289,8 @@ namespace e621_ReBot_v3.Modules.Grabber
 
             if (MediaItemList.Count == 0)
             {
-                //lock should already be in background thread as the task is done in background
-                lock (Module_Grabber._GrabQueue_WorkingOn)
-                {
-                    Module_Grabber._GrabQueue_WorkingOn.Remove(Post_URL);
-                }
                 Module_Grabber.Report_Info($"Grabbing skipped - {(SkipCounter > 1 ? "All m" : "M")}edia already grabbed or ignored [@{Post_URL}]");
-                return;
+                return false;
             }
 
             //lock should already be in background thread as the task is done in background
@@ -315,6 +304,7 @@ namespace e621_ReBot_v3.Modules.Grabber
                 PrintText += $", {SkipCounter} media container{(SkipCounter > 1 ? "s have" : " has")} been skipped";
             }
             Module_Grabber.Report_Info(PrintText);
+            return true;
         }
 
         private static MediaItem CreateMediaItem(string Post_URL, string Post_MediaURL, string Post_ThumbnailURL, DateTime Post_DateTime, string ArtistName, string Post_Title, string? Post_Text, uint MediaWidth, uint MediaHeight)

@@ -91,7 +91,7 @@ namespace e621_ReBot_v3.Modules.Grabber
             }
         }
 
-        internal static async Task Grab(string WebAddress)
+        internal static async Task<bool> Grab(string WebAddress)
         {
             string Post_ID = WebAddress.Substring(WebAddress.LastIndexOf('/') + 1);
 
@@ -99,7 +99,7 @@ namespace e621_ReBot_v3.Modules.Grabber
             if (!DownloadResultTemp.IsSuccessStatusCode)
             {
                 Module_Grabber.Report_Info($"Error encountered in Module_SoFurry.Grab [@{WebAddress}]");
-                return;
+                return false;
             }
 
             string JSONSource = DownloadResultTemp.TextData;
@@ -108,7 +108,7 @@ namespace e621_ReBot_v3.Modules.Grabber
             if ((uint)SoFurryJSON["contentType"] != 1) // (0=story, 1=art, 2=music, 3=journal, 4=photo)
             {
                 Module_Grabber.Report_Info($"Skipped grabbing - Unsupported submission type [@{WebAddress}]");
-                return;
+                return false;
             }
 
             // - - - - - - - - - - - - - - - -
@@ -134,13 +134,8 @@ namespace e621_ReBot_v3.Modules.Grabber
 
             if (!Module_Grabber.CheckShouldGrabConditions(Post_MediaURL))
             {
-                //lock should already be in background thread as the task is done in background
-                lock (Module_Grabber._GrabQueue_WorkingOn)
-                {
-                    Module_Grabber._GrabQueue_WorkingOn.Remove(Post_URL);
-                }
                 Module_Grabber.Report_Info($"Grabbing skipped - Media already grabbed or ignored [@{Post_URL}]");
-                return;
+                return false;
             }
 
             string Post_ThumbnailURL = (string)SoFurryJSON["thumbnailSourceUrl"];
@@ -171,6 +166,7 @@ namespace e621_ReBot_v3.Modules.Grabber
                 Module_Grabber._GrabQueue_WorkingOn[Post_URL] = MediaItemTemp;
             }
             Module_Grabber.Report_Info($"Finished grabbing: {Post_URL}");
+            return true;
         }
     }
 }

@@ -383,7 +383,6 @@ namespace e621_ReBot_v3.CustomControls
                 }
             });
 
-            if (Window_Main._RefHolder._SelectedGridVE != null) Window_Main._RefHolder._SelectedGridVE.ToggleSelection();
             Window_Main._RefHolder.Grid_LastIndexCheck = -1;
             Window_Main._RefHolder.Grid_Populate(true);
         }
@@ -438,7 +437,6 @@ namespace e621_ReBot_v3.CustomControls
         {
             RenderTransformOrigin = new Point(0.5, 0.5);
             ((Storyboard)FindResource("ScaleOut")).Begin(this);
-            GettingDestroyed = true;
         }
     }
 }

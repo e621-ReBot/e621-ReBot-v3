@@ -102,7 +102,7 @@ namespace e621_ReBot_v3.Modules.Grabber
             }
         }
 
-        internal static async Task Grab(string WebAddress, string HTMLSource)
+        internal static async Task<bool> Grab(string WebAddress, string HTMLSource)
         {
             if (string.IsNullOrEmpty(HTMLSource))
             {
@@ -110,7 +110,7 @@ namespace e621_ReBot_v3.Modules.Grabber
                 if (!DownloadResultTemp.IsSuccessStatusCode)
                 {
                     Module_Grabber.Report_Info($"Error encountered in Module_HicceArs.Grab [@{WebAddress}]");
-                    return;
+                    return false;
                 }
                 HTMLSource = DownloadResultTemp.TextData;
             }
@@ -123,14 +123,14 @@ namespace e621_ReBot_v3.Modules.Grabber
             if (LoginTest != null)
             {
                 Module_Grabber.Report_Info($"Grabbing skipped - Media is behind login [@{WebAddress}]");
-                return;
+                return false;
             }
 
             PostNode = PostNode.SelectSingleNode(".//div[@class='grid grid-9-3']"); //Like maintenance 503
             if (PostNode == null)
             {
                 Module_Grabber.Report_Info($"Grabbing skipped - No media container found [@{WebAddress}]");
-                return;
+                return false;
             }
 
             // - - - - - - - - - - - - - - - -
@@ -216,13 +216,8 @@ namespace e621_ReBot_v3.Modules.Grabber
 
             if (MediaItemList.Count == 0)
             {
-                //lock should already be in background thread as the task is done in background
-                lock (Module_Grabber._GrabQueue_WorkingOn)
-                {
-                    Module_Grabber._GrabQueue_WorkingOn.Remove(Post_URL);
-                }
                 Module_Grabber.Report_Info($"Grabbing skipped - {(SkipCounter > 1 ? "All m" : "M")}edia already grabbed [@{Post_URL}]");
-                return;
+                return false;
             }
 
             //lock should already be in background thread as the task is done in background
@@ -236,6 +231,7 @@ namespace e621_ReBot_v3.Modules.Grabber
                 PrintText += $", {SkipCounter} media container{(SkipCounter > 1 ? "s have" : " has")} been skipped";
             }
             Module_Grabber.Report_Info(PrintText);
+            return true;
         }
 
         private static MediaItem CreateMediaItem(string Post_URL, string Post_MediaURL, string Post_ThumbnailURL, DateTime Post_DateTime, string ArtistName, string Post_Title, string? Post_Text)
