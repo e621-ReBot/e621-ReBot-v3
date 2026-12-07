@@ -60,7 +60,8 @@ namespace e621_ReBot_v3.Modules.Downloader
                 combinedTags = string.Join(' ', tagHolder);
             }
 
-            await Module_DLe621.Grab_MediaWithTags(combinedTags, folderName);
+            //Skip tagless job
+            if (combinedTags.Trim().Length > 0) await Module_DLe621.Grab_MediaWithTags(combinedTags, folderName);
             SubJobRunning = false;
         }
     }

@@ -500,7 +500,7 @@ namespace e621_ReBot_v3
             string TitleContent = Title;
             Title += " | Checking MD5...";
 
-            string? MD5Check = await Module_e621Data.DataDownload($"https://e621.net/posts.json?md5={MediaItemHolderRef.Grid_MediaMD5}&v2=true&mode=thumbnails");
+            string? MD5Check = await Module_e621Data.DataDownload($"https://e621.net/posts.json?md5={MediaItemHolderRef.Grid_MediaMD5}&mode=thumbnails");
 
             //When navigating away, don't alter the title
             if (MediaItemHolderRef == MediaItemHolder) Title = TitleContent;
@@ -1018,7 +1018,7 @@ namespace e621_ReBot_v3
             {
                 // when they fix api this should no longer take 2 requests to get notes
                 //should I bump it to top of list?
-                PostTest = await Module_e621APIController.EnqueuePriorityWork(() => Module_e621Data.DataDownload($"https://e621.net/notes.json?search[post_id]={PostID}", true));
+                PostTest = await Module_e621APIController.EnqueuePriorityWork(() => Module_e621Data.DataDownload($"https://e621.net/notes.json?search[post_id]={PostID}"));
                 if (!string.IsNullOrEmpty(PostTest) && !PostTest.StartsWith('ⓔ') && !PostTest.StartsWith('{'))
                 {
                     MediaItemRef.UP_Inferior_HasNotes = true;

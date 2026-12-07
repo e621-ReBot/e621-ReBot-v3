@@ -85,6 +85,13 @@ namespace e621_ReBot_v3.Modules
             Timestamps_Upload.Clear();
             if (UserLevel < 30)
             {
+                if (string.IsNullOrEmpty(AppSettings.APIKey))
+                {
+                    Credit_UploadHourly = 0;
+                    Credit_UploadTotal = 0;
+                    return;
+                }
+
                 string? JSON_UserInfo = await Module_e621APIController.EnqueueBackgroundWork(() => Module_e621Data.DataDownload($"https://e621.net/users/{AppSettings.UserID}.json", true));
                 if (string.IsNullOrEmpty(JSON_UserInfo) || JSON_UserInfo.StartsWith('ⓔ') || JSON_UserInfo.Length < 32) return;
 
@@ -99,7 +106,7 @@ namespace e621_ReBot_v3.Modules
 
                 AppSettings.UserName = (string)UserJObject["name"]; //In case user changes name
 
-                JSON_UserInfo = await Module_e621APIController.EnqueueBackgroundWork(() => Module_e621Data.DataDownload($"https://e621.net/posts.json?limit=30&tags=user:!{AppSettings.UserID}&v2=true&mode=thumbnails"));
+                JSON_UserInfo = await Module_e621APIController.EnqueueBackgroundWork(() => Module_e621Data.DataDownload($"https://e621.net/posts.json?limit=30&tags=user:!{AppSettings.UserID}&mode=thumbnails"));
                 if (string.IsNullOrEmpty(JSON_UserInfo) || JSON_UserInfo.StartsWith('ⓔ') || JSON_UserInfo.Length < 32) return;
 
                 JArray PostHistory = JArray.Parse(JSON_UserInfo);
@@ -144,6 +151,12 @@ namespace e621_ReBot_v3.Modules
             Timestamps_Flags.Clear();
             if (UserLevel < 30)
             {
+                if (string.IsNullOrEmpty(AppSettings.APIKey))
+                {
+                    Credit_Flags = 0;
+                    return;
+                }
+
                 string? JSON_UserInfo = await Module_e621APIController.EnqueueBackgroundWork(() => Module_e621Data.DataDownload($"https://e621.net/post_flags.json?limit=10&search[creator_id]={AppSettings.UserID}", true));
                 if (string.IsNullOrEmpty(JSON_UserInfo) || JSON_UserInfo.StartsWith('ⓔ') || JSON_UserInfo.Length < 32) return;
 
@@ -170,6 +183,12 @@ namespace e621_ReBot_v3.Modules
             Timestamps_Notes.Clear();
             if (UserLevel < 30)
             {
+                if (string.IsNullOrEmpty(AppSettings.APIKey))
+                {
+                    Credit_Notes = 0;
+                    return;
+                }
+
                 string? JSON_UserInfo = await Module_e621APIController.EnqueueBackgroundWork(() => Module_e621Data.DataDownload($"https://e621.net/note_versions.json?limit=50&search[updater_id]={AppSettings.UserID}", true));
                 if (string.IsNullOrEmpty(JSON_UserInfo) || JSON_UserInfo.StartsWith('ⓔ') || JSON_UserInfo.Length < 32) return;
 

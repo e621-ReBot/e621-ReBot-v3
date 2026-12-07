@@ -134,10 +134,7 @@ namespace e621_ReBot_v3
             Module_e621APIController.StartTheController();
             Module_Grabber.Start(); //Make it load on main thread, bug fix.
             Module_Downloader.Start(); //Make it load on main thread, bug fix.
-            if (!string.IsNullOrEmpty(AppSettings.APIKey))
-            {
-                Task.Run(() => Window_PoolWatcher.PoolWatcher_Check4New());
-            }
+            Task.Run(() => Window_PoolWatcher.PoolWatcher_Check4New());
             if (AppSettings.Download_SkipSameFileNames) SkipSameFilesWork(true, true);
 
             //Disable stuff for secondary instances
@@ -1094,6 +1091,13 @@ namespace e621_ReBot_v3
 
             string[] lineHolder = fileContent.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
 
+            if (lineHolder.Length == 0)
+            {
+                MessageBox.Show(this, "Selected file is empty.", "e621 ReBot - Job Import", MessageBoxButton.OK, MessageBoxImage.Error);
+                DownloadQueue_JobImport.IsEnabled = true;
+                return;
+            }
+
             //verify file first
             foreach (string line in lineHolder)
             {
@@ -1104,7 +1108,7 @@ namespace e621_ReBot_v3
                     if (lastQuoteStart == -1)
                     {
                         //error
-                        MessageBox.Show(this, "Job syntax for the selected file is not correct.\n\nFix quotation syntax.", "e621 ReBot", MessageBoxButton.OK, MessageBoxImage.Error);
+                        MessageBox.Show(this, "Job syntax for the selected file is not correct.\n\nFix quotation syntax.", "e621 ReBot - Job Import", MessageBoxButton.OK, MessageBoxImage.Error);
                         DownloadQueue_JobImport.IsEnabled = true;
                         return;
                     }
@@ -1113,7 +1117,7 @@ namespace e621_ReBot_v3
                     if (tagHolder.Length > 40)
                     {
                         //error
-                        MessageBox.Show(this, "You can only use up to 40 tags for a single search.", "e621 ReBot", MessageBoxButton.OK, MessageBoxImage.Error);
+                        MessageBox.Show(this, "You can only use up to 40 tags for a single search.", "e621 ReBot - Job Import", MessageBoxButton.OK, MessageBoxImage.Error);
                         DownloadQueue_JobImport.IsEnabled = true;
                         return;
                     }
@@ -1121,7 +1125,7 @@ namespace e621_ReBot_v3
                 else
                 {
                     //error
-                    MessageBox.Show(this, "Job syntax for the selected file is not correct.\n\nQuotation is missing.\nA line should end with folder name (or blank) inside quotation.", "e621 ReBot", MessageBoxButton.OK, MessageBoxImage.Error);
+                    MessageBox.Show(this, "Job syntax for the selected file is not correct.\n\nQuotation is missing.\nA line should end with folder name (or blank) inside quotation.", "e621 ReBot - Job Import", MessageBoxButton.OK, MessageBoxImage.Error);
                     DownloadQueue_JobImport.IsEnabled = true;
                     return;
                 }

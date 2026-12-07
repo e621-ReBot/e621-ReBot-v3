@@ -169,7 +169,7 @@ namespace e621_ReBot_v3
             {
                 string ListSlice = string.Join(',', PoolPosts2Get.Keys.ToList().Skip(i * PageSize).Take(PageSize));
 
-                string e6JSONResult = await Module_e621APIController.EnqueueBackgroundWork(() => Module_e621Data.DataDownload($"https://e621.net/posts.json?limit=320&tags=id:{ListSlice}&v2=true&mode=thumbnails"));
+                string e6JSONResult = await Module_e621APIController.EnqueueBackgroundWork(() => Module_e621Data.DataDownload($"https://e621.net/posts.json?limit=320&tags=id:{ListSlice}&mode=thumbnails"));
                 if (string.IsNullOrEmpty(e6JSONResult) || e6JSONResult.StartsWith('ⓔ') || e6JSONResult.Length < 32) return;
 
                 JArray Posts_Array = JArray.Parse(e6JSONResult);

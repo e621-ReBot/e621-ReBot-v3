@@ -18,8 +18,6 @@ namespace e621_ReBot_v3.Modules
         {
             APIEnabled = !APIEnabled;
             Window_Main._RefHolder.Upload_CheckBox.IsChecked = APIEnabled;
-            Window_Main._RefHolder.Download_PoolWatcher.IsEnabled = APIEnabled;
-            Window_Main._RefHolder.DownloadQueue_JobImport.IsEnabled = APIEnabled;
             if (Window_Preview._RefHolder != null) Window_Preview._RefHolder.SimilarSearchEnableCheck();
 
             if (APIEnabled)
@@ -45,8 +43,6 @@ namespace e621_ReBot_v3.Modules
         internal static readonly Queue<Func<Task>> BackgroundTasks = new Queue<Func<Task>>();
         private static async void API_Timer_Tick(object? sender, EventArgs e)
         {
-            if (!APIEnabled) return;
-
             //Timer is on main thread, is it an issue?
             Task TaskTemp;
             Func<Task> Task2Run;

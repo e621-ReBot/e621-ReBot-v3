@@ -68,8 +68,8 @@ namespace e621_ReBot_v3.Modules.Downloader
                             SpecialSaveFolder = Module_Downloader.SelectFolderPopup(SpecialSaveFolder);
                             if (WebAddress.Contains("tags=")) //leave the tags check, don't want download without the tags.
                             {
-                                //If page has more than 1 page and API key present then ask to grab all
-                                if (PageCount > 1 && !string.IsNullOrEmpty(AppSettings.APIKey) && CurrentPage == 1)
+                                //If page has more than 1 page then ask to grab all
+                                if (PageCount > 1 && CurrentPage == 1)
                                 {
                                     MessageBoxResult MessageBoxResultTemp = Window_Main._RefHolder.Dispatcher.Invoke(() => { return MessageBox.Show(Window_Main._RefHolder, "Do you want to download all images with current tags?\nPress no if you want current page only.", "Download", MessageBoxButton.YesNoCancel, MessageBoxImage.Question, MessageBoxResult.Yes); });
                                     if (MessageBoxResultTemp == MessageBoxResult.Cancel) return;
@@ -84,7 +84,7 @@ namespace e621_ReBot_v3.Modules.Downloader
                                 }
                             }
 
-                            //If single page or no API key present then just grab this (single) page
+                            //If single page then just grab this (single) page
                             HtmlNodeCollection NodeSelector = PageNode.SelectNodes(".//div[@id='posts']/section[@class='posts-container']/article");
                             if (NodeSelector != null)
                             {
@@ -118,8 +118,8 @@ namespace e621_ReBot_v3.Modules.Downloader
 
                 case "pools":
                     {
-                        //If page has more than 1 page and API key present then ask to grab all
-                        if (PageCount > 1 && !string.IsNullOrEmpty(AppSettings.APIKey) && CurrentPage == 1)
+                        //If page has more than 1 page ask to grab all
+                        if (PageCount > 1 && CurrentPage == 1)
                         {
                             MessageBoxResult MessageBoxResultTemp = Window_Main._RefHolder.Dispatcher.Invoke(() => { return MessageBox.Show(Window_Main._RefHolder, "Do you want to download the whole pool?\nPress no if you want current page only.", "Download", MessageBoxButton.YesNoCancel, MessageBoxImage.Question, MessageBoxResult.Yes); });
                             if (MessageBoxResultTemp == MessageBoxResult.Cancel) return;
@@ -133,7 +133,7 @@ namespace e621_ReBot_v3.Modules.Downloader
                             }
                         }
 
-                        //If single page or no API key present then just grab this (single) page
+                        //If single page then just grab this (single) page
                         HtmlNodeCollection NodeSelector = PageNode.SelectNodes(".//div[@id='posts']/section[@class='posts-container']/article");
                         if (NodeSelector != null)
                         {
@@ -224,8 +224,8 @@ namespace e621_ReBot_v3.Modules.Downloader
                     {
                         SpecialSaveFolder = Module_Downloader.SelectFolderPopup(SpecialSaveFolder);
 
-                        //If page has more than 1 page and API key present then ask to grab all
-                        if (PageCount > 1 && !string.IsNullOrEmpty(AppSettings.APIKey) && CurrentPage == 1)
+                        //If page has more than 1 page then ask to grab all
+                        if (PageCount > 1 && CurrentPage == 1)
                         {
                             MessageBoxResult MessageBoxResultTemp = Window_Main._RefHolder.Dispatcher.Invoke(() => { return MessageBox.Show(Window_Main._RefHolder, "Do you want to download all favorites?\nPress no if you want current page only.", "Download", MessageBoxButton.YesNoCancel, MessageBoxImage.Question, MessageBoxResult.Yes); });
                             if (MessageBoxResultTemp == MessageBoxResult.Cancel) return;
@@ -237,7 +237,7 @@ namespace e621_ReBot_v3.Modules.Downloader
                             }
                         }
 
-                        //If single page or no API key present then just grab this (single) page
+                        //If single page then just grab this (single) page
                         HtmlNodeCollection NodeSelector = PageNode.SelectNodes(".//div[@id='posts']/section[@class='posts-container']/article");
                         if (NodeSelector != null)
                         {
@@ -297,7 +297,7 @@ namespace e621_ReBot_v3.Modules.Downloader
         {
             Window_Main._RefHolder.Dispatcher.BeginInvoke(() => { Window_Main._RefHolder.DownloadQueue_CancelAPIDL.IsEnabled = true; });
 
-            string PostRequestString = $"https://e621.net/posts.json?limit=320&tags={TagQuery}&v2=true&mode=thumbnails";
+            string PostRequestString = $"https://e621.net/posts.json?limit=320&tags={TagQuery}&mode=thumbnails";
             int PageCounter = 1;
 
         GrabAnotherAPIPage:
@@ -409,7 +409,7 @@ namespace e621_ReBot_v3.Modules.Downloader
 
             List<string> PoolPages = PoolJSON["post_ids"].Values<string>().ToList();
             int SkippedPostsCounter = 0;
-            string PoolRequestString = $"https://e621.net/posts.json?limit=320&tags=pool:{PoolID}&v2=true&mode=thumbnails";
+            string PoolRequestString = $"https://e621.net/posts.json?limit=320&tags=pool:{PoolID}&mode=thumbnails";
             int PageCounter = 1;
 
         GrabAnotherAPIPage:

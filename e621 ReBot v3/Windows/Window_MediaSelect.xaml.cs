@@ -332,7 +332,7 @@ namespace e621_ReBot_v3
 
             _RefHolder.SearchStatus.Text = "Getting image data...";
 
-            string? JSON_SimilarData = await Module_e621Data.DataDownload($"https://e621.net/posts.json?tags=id:{string.Join(',', ResultList)}&v2=true&mode=thumbnails");
+            string? JSON_SimilarData = await Module_e621Data.DataDownload($"https://e621.net/posts.json?tags=id:{string.Join(',', ResultList)}&mode=thumbnails");
             if (!string.IsNullOrEmpty(JSON_SimilarData) && JSON_SimilarData.Length > 32)
             {
                 if (JSON_SimilarData.StartsWith('ⓔ'))
