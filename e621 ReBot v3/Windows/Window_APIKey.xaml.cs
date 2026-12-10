@@ -36,7 +36,7 @@ namespace e621_ReBot_v3
                         if (await ValidateAPIKey())
                         {
                             AppSettings.APIKey = Module_Cryptor.Encrypt(API_PasswordBox.Password);
-                            Module_e621APIController.ToggleStatus();
+                            if (!Module_e621APIController.APIEnabled) Module_e621APIController.ToggleStatus();
                             Close();
                         }
                         break;

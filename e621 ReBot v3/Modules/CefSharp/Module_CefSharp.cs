@@ -302,6 +302,8 @@ namespace e621_ReBot_v3.Modules
                                         MessageBoxResult MessageBoxResultTemp = MessageBox.Show(Window_Main._RefHolder, "A different username has been detected, you might have logged in into a different account or changed your username.\n\nWould you like to go and regenerate your API key?", "e621 ReBot", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.Yes);
                                         if (MessageBoxResultTemp == MessageBoxResult.Yes)
                                         {
+                                            AppSettings.UserName = UserNameString;
+                                            AppSettings.UserID = UserIDString;
                                             LoadURL($"https://e621.net/api_keys");
                                             return;
                                         }
