@@ -63,28 +63,51 @@ namespace e621_ReBot_v3
             Window_Main._RefHolder.Dispatcher.InvokeAsync(() => { Window_Main._RefHolder.Update_TextBlock.Visibility = Visibility.Visible; });
             await Task.Delay(1000); //To show update text
 
-            DownloadResult DownloadResultTemp = await ReBot_HttpClient.DownloadStringAsync("https://api.github.com/repos/e621-ReBot/e621-ReBot-v3/releases/latest");
+            DownloadResult DownloadResultTemp = await ReBot_HttpClient.DownloadStringAsync("https://api.github.com/repos/e621-ReBot/e621-ReBot-v3/releases");
             if (!DownloadResultTemp.IsSuccessStatusCode)
             {
                 GitHubError();
                 return;
             }
 
-            JObject? GithubJSON = JObject.Parse(DownloadResultTemp.TextData);
-            Match MatchResult = VersionRegex().Match((string)GithubJSON["name"]);
-            if (MatchResult.Success)
+            JArray? GithubJSON = JArray.Parse(DownloadResultTemp.TextData);
+
+            JArray DownloadSelectors = new JArray();
+            foreach (JToken JTokenTemp in GithubJSON)
             {
-                Version AppCurrentVersion = new Version(FileVersionInfo.GetVersionInfo(Assembly.GetExecutingAssembly().Location).FileVersion);
-                Version AppUpdateVersion = new Version(MatchResult.Captures[0].Value);
-                if (AppUpdateVersion > AppCurrentVersion)
+                string FileName = (string)JTokenTemp["name"];
+                if (FileName.Contains("-full"))
                 {
-                    string? FileURL = GithubJSON.SelectToken("assets[0].browser_download_url")?.Value<string>();
-                    DownloadUpdate(FileURL);
+                    DownloadSelectors.Add(JTokenTemp);
+                    break;
                 }
-                else
+            }
+            DownloadSelectors.Add(GithubJSON[0]); //Duplicate doesn't matter
+
+            bool MatchSuccess = false;
+            foreach (JToken JTokenTemp in DownloadSelectors)
+            {
+                if (JTokenTemp == null) continue;
+
+                Match MatchResult = VersionRegex().Match((string)JTokenTemp["name"]);
+                if (MatchResult.Success)
                 {
-                    UpdateNotNeeded();
+                    Version AppCurrentVersion = new Version(FileVersionInfo.GetVersionInfo(Assembly.GetExecutingAssembly().Location).FileVersion);
+                    Version AppUpdateVersion = new Version(MatchResult.Captures[0].Value);
+                    if (AppUpdateVersion > AppCurrentVersion)
+                    {
+                        string? FileURL = GithubJSON.SelectToken("assets[0].browser_download_url")?.Value<string>();
+                        DownloadUpdate(FileURL);
+                        AppSettings.Update_LastCheck = DateTime.UtcNow;
+                        return;
+                    }
+                    MatchSuccess = true;
                 }
+            }
+
+            if (MatchSuccess)
+            {
+                UpdateNotNeeded();
                 AppSettings.Update_LastCheck = DateTime.UtcNow;
                 return;
             }
