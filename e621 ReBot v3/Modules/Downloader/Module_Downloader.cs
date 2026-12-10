@@ -1141,22 +1141,22 @@ namespace e621_ReBot_v3.Modules
 
             switch (AppSettings.NamingPattern_e6)
             {
-                case 0:
+                case 0: //MD5
                     {
                         GetFileNameOnly = $"{GetFileNameOnly}.{DownloadItemRef.Grab_MediaFormat}";
                         break;
                     }
-                case 1:
+                case 1: //ID
                     {
                         GetFileNameOnly = $"{DownloadItemRef.e6_PostID}.{DownloadItemRef.Grab_MediaFormat}";
                         break;
                     }
-                case 2:
+                case 2: //MD5_ID
                     {
                         GetFileNameOnly = $"{GetFileNameOnly}_{DownloadItemRef.e6_PostID}.{DownloadItemRef.Grab_MediaFormat}";
                         break;
                     }
-                case 3:
+                case 3: //ID_MD5
                     {
                         GetFileNameOnly = $"{DownloadItemRef.e6_PostID}_{GetFileNameOnly}.{DownloadItemRef.Grab_MediaFormat}";
                         break;
@@ -1172,7 +1172,6 @@ namespace e621_ReBot_v3.Modules
             {
                 DLThreadsWaiting++;
                 return true;
-
             }
 
             if (File.Exists(FilePath))

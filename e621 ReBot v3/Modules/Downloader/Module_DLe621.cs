@@ -36,6 +36,7 @@ namespace e621_ReBot_v3.Modules.Downloader
             string? Post_ThumbURL;
             string? Post_MediaFormat;
             string? Post_Tags;
+            uint? Download_Size;
 
             switch (URLParts[2])
             {
@@ -53,6 +54,7 @@ namespace e621_ReBot_v3.Modules.Downloader
                             Post_ThumbURL = PageNode.SelectSingleNode(".//section[@id='image-container']").Attributes["data-preview-url"].Value;
                             Post_MediaFormat = PageNode.SelectSingleNode(".//section[@id='image-container']").Attributes["data-file-ext"].Value;
                             Post_Tags = PageNode.SelectSingleNode(".//section[@id='image-container']").Attributes["data-tags"].Value;
+                            Download_Size = uint.Parse(PageNode.SelectSingleNode(".//section[@id='image-container']").Attributes["data-size"].Value);
 
                             Module_Downloader.AddDownloadItem2Queue(
                                 PageURL: WebAddress,
@@ -61,7 +63,8 @@ namespace e621_ReBot_v3.Modules.Downloader
                                 MediaFormat: Post_MediaFormat,
                                 e6PostID: Post_ID,
                                 e6Tags: Post_Tags,
-                                e6Download: true);
+                                e6Download: true,
+                                DL_Size: Download_Size);
                         }
                         else //multi
                         {
@@ -98,6 +101,7 @@ namespace e621_ReBot_v3.Modules.Downloader
                                             Post_MediaURL = Post.Attributes["data-file-url"].Value;
                                             if (Module_Downloader.CheckDownloadQueue4Duplicate(Post_MediaURL)) continue;
 
+                                            Download_Size = uint.Parse(Post.Attributes["data-size"].Value);
                                             Module_Downloader.AddDownloadItem2Queue(
                                                 PageURL: WebAddress,
                                                 MediaURL: Post_MediaURL,
@@ -107,6 +111,7 @@ namespace e621_ReBot_v3.Modules.Downloader
                                                 e6Tags: Post.Attributes["data-tags"].Value,
                                                 e6Download: true,
                                                 DL_Folder: SpecialSaveFolder,
+                                                DL_Size: Download_Size,
                                                 LockDLList: false);
                                         }
                                     }
@@ -166,6 +171,7 @@ namespace e621_ReBot_v3.Modules.Downloader
 
                                     Post_ID = Post.Attributes["data-id"].Value;
                                     string PoolPostIndex = CurrentPage > 1 ? PoolPages.IndexOf(Post_ID).ToString() : PoolIndex.ToString();
+                                    Download_Size = uint.Parse(Post.Attributes["data-size"].Value);
 
                                     Module_Downloader.AddDownloadItem2Queue(
                                                PageURL: WebAddress,
@@ -177,6 +183,7 @@ namespace e621_ReBot_v3.Modules.Downloader
                                                e6PoolPostIndex: PoolPostIndex,
                                                e6Tags: Post.Attributes["data-tags"].Value,
                                                e6Download: true,
+                                               DL_Size: Download_Size,
                                                LockDLList: false);
 
                                     PoolIndex += 1;
@@ -203,6 +210,7 @@ namespace e621_ReBot_v3.Modules.Downloader
                                         Post_MediaURL = Post.Attributes["data-file-url"].Value;
                                         if (Module_Downloader.CheckDownloadQueue4Duplicate(Post_MediaURL)) continue;
 
+                                        Download_Size = uint.Parse(Post.Attributes["data-size"].Value);
                                         Module_Downloader.AddDownloadItem2Queue(
                                               PageURL: WebAddress,
                                               MediaURL: Post_MediaURL,
@@ -212,6 +220,7 @@ namespace e621_ReBot_v3.Modules.Downloader
                                               e6Tags: Post.Attributes["data-tags"].Value,
                                               e6Download: true,
                                               DL_Folder: SpecialSaveFolder,
+                                              DL_Size: Download_Size,
                                               LockDLList: false);
                                     }
                                 }
@@ -251,6 +260,7 @@ namespace e621_ReBot_v3.Modules.Downloader
                                         Post_MediaURL = Post.Attributes["data-file-url"].Value;
                                         if (Module_Downloader.CheckDownloadQueue4Duplicate(Post_MediaURL)) continue;
 
+                                        Download_Size = uint.Parse(Post.Attributes["data-size"].Value);
                                         Module_Downloader.AddDownloadItem2Queue(
                                            PageURL: WebAddress,
                                            MediaURL: Post_MediaURL,
@@ -260,6 +270,7 @@ namespace e621_ReBot_v3.Modules.Downloader
                                            e6Tags: Post.Attributes["data-tags"].Value,
                                            e6Download: true,
                                            DL_Folder: SpecialSaveFolder,
+                                           DL_Size: Download_Size,
                                            LockDLList: false);
                                     }
                                 }
@@ -344,6 +355,7 @@ namespace e621_ReBot_v3.Modules.Downloader
                         if (Module_Downloader.CheckDownloadQueue4Duplicate(MediaURLTemp)) continue;
 
                         string PostID = (string)cPost["id"];
+                        uint Download_Size = (uint)cPost["size"];
 
                         Module_Downloader.AddDownloadItem2Queue(
                             PageURL: $"https://e621.net/posts/{PostID}",
@@ -354,7 +366,7 @@ namespace e621_ReBot_v3.Modules.Downloader
                             e6Tags: string.Join(' ', TempTagList),
                             e6Download: true,
                             DL_Folder: FolderName,
-                            DL_Size: (uint)cPost["size"],
+                            DL_Size: Download_Size,
                             LockDLList: false);
                     }
                 }
@@ -461,6 +473,7 @@ namespace e621_ReBot_v3.Modules.Downloader
 
                     HashSet<string> TempTagList = CreateTagList((string)cPost["tags"], (string)cPost["rating"]);
                     string? PostID = (string?)cPost["id"];
+                    uint Download_Size = (uint)cPost["size"];
 
                     Module_Downloader.AddDownloadItem2Queue(
                         PageURL: $"https://e621.net/posts/{PostID}",
@@ -472,7 +485,7 @@ namespace e621_ReBot_v3.Modules.Downloader
                         e6PoolPostIndex: PoolPages.IndexOf(PostID).ToString(),
                         e6Tags: string.Join(' ', TempTagList),
                         e6Download: true,
-                        DL_Size: (uint)cPost["size"],
+                        DL_Size: Download_Size,
                         LockDLList: false);
                 }
             }
