@@ -260,6 +260,8 @@ namespace e621_ReBot_v3.CustomControls
 
         private void IsUploaded_DockPanel_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
+            if (cIsUploaded_TextBlock.Text.Substring(0, 2).Equals("e:")) return; //errored
+
             string e6Post = $"https://e621.net/post/show/{_MediaItemRef.UP_UploadedID}";
             if (Keyboard.Modifiers.HasFlag(ModifierKeys.Alt))
             {

@@ -294,7 +294,7 @@ namespace e621_ReBot_v3.CustomControls
         internal bool PoolMode = false;
         private readonly record struct SuggestionEntry(string BaseTag, string AltValue, int Distance = 0);
         private readonly List<SuggestionEntry> SuggestionResultList = new List<SuggestionEntry>();
-        [GeneratedRegex(@"pool:(\d+)")]
+        [GeneratedRegex(@"(pool:|#)(\d+)")]
         private static partial Regex PoolRegex();
         internal void BuildSuggestionList(string Word4Suggest)
         {
@@ -308,16 +308,16 @@ namespace e621_ReBot_v3.CustomControls
                 {
                     if (RegexMatcher.Success)
                     {
-                        if (PoolData.Id.Contains(RegexMatcher.Groups[1].Value, StringComparison.OrdinalIgnoreCase))
+                        if (PoolData.Id.Contains(RegexMatcher.Groups[2].Value, StringComparison.OrdinalIgnoreCase))
                         {
-                            SuggestionResultList.Add(new SuggestionEntry(PoolData.Id, PoolData.Title));
+                            SuggestionResultList.Add(new SuggestionEntry($"#{PoolData.Id}", PoolData.Title));
                         }
                     }
                     else
                     {
                         if (PoolData.Title.Contains(Word4Suggest, StringComparison.OrdinalIgnoreCase))
                         {
-                            SuggestionResultList.Add(new SuggestionEntry(PoolData.Id, PoolData.Title));
+                            SuggestionResultList.Add(new SuggestionEntry($"#{PoolData.Id}", PoolData.Title));
                         }
                     }
                 }
@@ -384,16 +384,29 @@ namespace e621_ReBot_v3.CustomControls
 
             for (int i = 0; i < SuggestionResultList.Count; i++)
             {
-                string KeyMatch = PoolMode ? $"pool:{SuggestionResultList[i].BaseTag.Substring(1)}" : SuggestionResultList[i].BaseTag;
+                string KeyMatch = SuggestionResultList[i].BaseTag;
                 string ValueMatch = SuggestionResultList[i].AltValue;
-
-                if (KeyMatch.Equals(Word4Suggest) || ValueMatch.Equals(Word4Suggest))
+                if (PoolMode)
                 {
-                    ResultSelectIndex = i;
-                    break;
+                    KeyMatch = KeyMatch.Substring(1);
+                    if (KeyMatch.Equals(Word4Suggest) //12345
+                    || $"#{KeyMatch}".Equals(Word4Suggest) //#12345
+                    || $"pool:{KeyMatch}".Equals(Word4Suggest) //pool:12345
+                    || ValueMatch.Equals(Word4Suggest))
+                    {
+                        ResultSelectIndex = i;
+                        break;
+                    }
+                }
+                else
+                {
+                    if (KeyMatch.Equals(Word4Suggest) || ValueMatch.Equals(Word4Suggest))
+                    {
+                        ResultSelectIndex = i;
+                        break;
+                    }
                 }
             }
-
 
             ScrollSelectIndexTracker = Math.Max(0, ResultSelectIndex);
             SuggestScrollBar.Visibility = SuggestionResultList.Count > MaxItemCount ? Visibility.Visible : Visibility.Collapsed;

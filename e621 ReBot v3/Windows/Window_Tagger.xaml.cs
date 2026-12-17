@@ -135,6 +135,11 @@ namespace e621_ReBot_v3
         {
             Tags_TextBox.Focus();
         }
+        
+        private void Custom_Window_Deactivated(object sender, EventArgs e)
+        {
+            if (SuggestionPopup != null && SuggestionPopup.IsOpen) SuggestionPopup.IsOpen = false;
+        }
 
         private void Window_Closing(object sender, CancelEventArgs e)
         {
@@ -484,8 +489,9 @@ namespace e621_ReBot_v3
             if (SuggestionPopup != null)
             {
                 SuggestionPopup.PoolMode = SuggestionSwitch.IsEnabled && SuggestionSwitch.IsChecked == true;
-                if (SuggestionPopup.IsOpen) SuggestionPopup.SuggestionTimer.Start();
+                SuggestionPopup.SuggestionTimer.Start();
             }
         }
+
     }
 }
